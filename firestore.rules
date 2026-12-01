@@ -1,0 +1,145 @@
+rules_version = '2';
+
+// Aradhya's Little World — Firestore security rules
+// Deploy with:  firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admin_users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function validGame() {
+      return request.resource.data.gameId in ['quiz', 'thisorthat', 'truthdare', 'personality'];
+    }
+
+    function validResult() {
+      return validGame()
+        && request.resource.data.total is int
+        && request.resource.data.total > 0
+        && request.resource.data.total <= 200
+        && request.resource.data.score is int
+        && request.resource.data.score >= 0
+        && request.resource.data.percentage is number
+        && request.resource.data.percentage >= 0
+        && request.resource.data.percentage <= 100
+        && request.resource.data.visitorName is string
+        && request.resource.data.visitorName.size() >= 2
+        && request.resource.data.visitorName.size() <= 40;
+    }
+
+    // ── visitors ────────────────────────────────────────────────
+    match /visitors/{visitorId} {
+      allow read: if isAdmin() || isOwner(visitorId);
+      allow create: if isOwner(visitorId)
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 40;
+      allow update: if isOwner(visitorId)
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 40;
+      allow delete: if isAdmin();
+    }
+
+    // ── Aradhya's questions & truth/dare challenges ─────────────
+    // Publicly readable (the games need prompts + options), admin-only writes.
+    match /questions/{questionId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /challenges/{challengeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ── game results ────────────────────────────────────────────
+    match /game_results/{resultId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.visitorId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.visitorId == request.auth.uid
+        && validResult();
+      allow update, delete: if isAdmin();
+    }
+
+    // ── certificates ────────────────────────────────────────────
+    match /certificates/{certificateId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.visitorId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.visitorId == request.auth.uid
+        && validGame()
+        && request.resource.data.title is string
+        && request.resource.data.percentage is number
+        && request.resource.data.percentage >= 0
+        && request.resource.data.percentage <= 100;
+      allow update, delete: if isAdmin();
+    }
+
+    // ── three-word messages ─────────────────────────────────────
+    match /messages/{messageId} {
+      allow read: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.visitorId == request.auth.uid
+        && request.resource.data.words is list
+        && request.resource.data.words.size() == 3
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 80;
+      allow update, delete: if isAdmin();
+    }
+
+    // ── personalized quizzes (public share links) ───────────────
+    match /personalized_quizzes/{quizId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.creatorName is string
+        && request.resource.data.creatorName.size() <= 40
+        && request.resource.data.questions is list
+        && request.resource.data.questions.size() > 0
+        && request.resource.data.questions.size() <= 50;
+      allow update, delete: if isAdmin()
+        || (signedIn() && resource.data.ownerId == request.auth.uid);
+    }
+
+    // ── personalized quiz results ───────────────────────────────
+    match /personalized_quiz_results/{resultId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.visitorId == request.auth.uid)
+        || (signedIn() && resource.data.quizOwnerId == request.auth.uid)
+        || (signedIn() && get(/databases/$(database)/documents/personalized_quizzes/$(resource.data.quizId)).data.ownerId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.visitorId == request.auth.uid
+        && request.resource.data.score is int
+        && request.resource.data.total is int
+        && request.resource.data.total > 0
+        && request.resource.data.percentage is number
+        && request.resource.data.percentage >= 0
+        && request.resource.data.percentage <= 100;
+      allow update, delete: if isAdmin();
+    }
+
+    // ── admin allow-list (managed manually in the console) ──────
+    match /admin_users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false;
+    }
+
+    // Everything else is private by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
