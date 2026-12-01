@@ -7,7 +7,7 @@ import { Button, Card, Footer, Logo } from '../components/UI';
 import { useApp } from '../lib/store';
 
 export default function Landing() {
-  const { visitor, signInVisitor } = useApp();
+  const { signInVisitor } = useApp();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -30,8 +30,6 @@ export default function Landing() {
       setBusy(false);
     }
   };
-
-  const continueAsVisitor = () => navigate('/games');
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden">
@@ -113,27 +111,9 @@ export default function Landing() {
               <p className="font-hand text-3xl text-cherry sm:text-4xl">Hewwooo! ฅ^•ﻌ•^ฅ</p>
               <p className="mt-2 text-sm text-dark/75 sm:text-base">Welcome to my little corner of the internet.</p>
 
-              {visitor ? (
-                <div className="mt-6">
-                  <div className="rounded-3xl bg-baby/70 p-4 ring-1 ring-blush/40">
-                    <p className="text-sm text-dark/70">
-                      Welcome back, <span className="font-bold text-dark">{visitor.name}</span>! Your certificates are
-                      still saved.
-                    </p>
-                  </div>
-                  <Button size="lg" className="mt-4 w-full" onClick={continueAsVisitor}>
-                    Continue as {visitor.name} ♡
-                  </Button>
-                  <p className="mt-3 text-center text-xs text-dark/50">or enter a new name below to start fresh</p>
-                  <div className="my-4 flex items-center gap-3 text-xs text-dark/40">
-                    <span className="h-px flex-1 bg-blush/50" /> ✦ <span className="h-px flex-1 bg-blush/50" />
-                  </div>
-                </div>
-              ) : null}
-
               <form onSubmit={enter} className="mt-5">
                 <label htmlFor="visitor-name" className="mb-2 block text-sm font-bold text-dark">
-                  {visitor ? 'A new name?' : "Before we begin, what's your name?"}
+                  Before we begin, what&apos;s your name?
                 </label>
                 <input
                   id="visitor-name"
