@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { FloatingDecor } from './components/Decor';
 import { Cat } from './components/Cat';
 import { useApp } from './lib/store';
@@ -24,6 +24,21 @@ function ScrollToTop() {
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }, [pathname]);
   return null;
+}
+
+function AdminPeek() {
+  const { pathname } = useLocation();
+  if (pathname.startsWith('/admin')) return null;
+  return (
+    <Link
+      to="/admin"
+      title="Admin dashboard"
+      aria-label="Open the admin dashboard"
+      className="fixed bottom-3 right-3 z-40 grid h-9 w-9 place-items-center rounded-full bg-white/60 text-sm text-cherry/60 shadow-soft ring-1 ring-blush/40 backdrop-blur transition hover:scale-105 hover:bg-white hover:text-cherry"
+    >
+      ♡
+    </Link>
+  );
 }
 
 function Booting() {
@@ -63,6 +78,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <AdminPeek />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route
