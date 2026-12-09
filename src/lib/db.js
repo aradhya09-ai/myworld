@@ -525,7 +525,8 @@ const firebaseDriver = {
   async saveQuestion(question) {
     const id = question.id || newId('q');
     const payload = { ...question, id };
-    await setDoc(doc(firestore, 'questions', id), cleanData(payload), { merge: true });
+    // Full overwrite: an emptied hint or explanation must be removed, not kept.
+    await setDoc(doc(firestore, 'questions', id), cleanData(payload));
     return payload;
   },
 
@@ -541,7 +542,7 @@ const firebaseDriver = {
   async saveChallenge(challenge) {
     const id = challenge.id || newId('c');
     const payload = { ...challenge, id };
-    await setDoc(doc(firestore, 'challenges', id), cleanData(payload), { merge: true });
+    await setDoc(doc(firestore, 'challenges', id), cleanData(payload));
     return payload;
   },
 

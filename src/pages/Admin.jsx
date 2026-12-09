@@ -285,7 +285,7 @@ function AdminHome({ admin, signOutAdmin }) {
       </header>
 
       <main className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-20 pt-5 sm:px-6">
-        {loading ? <Loader label="Loading private data…" /> : null}
+        {loading && !data ? <Loader label="Loading private data…" /> : null}
         {error ? (
           <ErrorCard
             message={`${error} — if you are on Firebase, check that your account has an admin_users document with role "admin" and that the Firestore rules are deployed.`}
@@ -311,7 +311,8 @@ function AdminHome({ admin, signOutAdmin }) {
           </Card>
         ) : null}
 
-        {data && !loading ? (
+        {/* Keep the panels mounted while a reload runs, so a "Saved" note is not wiped. */}
+        {data ? (
           <>
             {tab === 'overview' ? <OverviewPanel data={data} /> : null}
             {tab === 'visitors' ? <VisitorsPanel data={data} /> : null}
