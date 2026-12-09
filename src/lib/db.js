@@ -426,6 +426,19 @@ const mapFirebaseError = (error) => {
   return new Error(error?.message || 'Something went wrong. Please try again.');
 };
 
+/** Firestore rejects `undefined` field values, so drop them (recursively) before writing. */
+const cleanData = (value) => {
+  if (Array.isArray(value)) return value.map(cleanData);
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([, field]) => field !== undefined)
+        .map(([key, field]) => [key, cleanData(field)])
+    );
+  }
+  return value;
+};
+
 let sessionUser = null;
 
 const firebaseDriver = {
@@ -458,7 +471,7 @@ const firebaseDriver = {
       const createdAt = snap.exists() ? snap.data().createdAt : nowISO();
       await setDoc(
         ref,
-        { name: display, createdAt, lastActive: nowISO(), visitorId: user.uid },
+        cleanData({ name: display, createdAt, lastActive: nowISO(), visitorId: user.uid }),
         { merge: true }
       );
       return { id: user.uid, name: display, createdAt, lastActive: nowISO() };
@@ -512,7 +525,7 @@ const firebaseDriver = {
   async saveQuestion(question) {
     const id = question.id || newId('q');
     const payload = { ...question, id };
-    await setDoc(doc(firestore, 'questions', id), payload, { merge: true });
+    await setDoc(doc(firestore, 'questions', id), cleanData(payload), { merge: true });
     return payload;
   },
 
@@ -528,7 +541,7 @@ const firebaseDriver = {
   async saveChallenge(challenge) {
     const id = challenge.id || newId('c');
     const payload = { ...challenge, id };
-    await setDoc(doc(firestore, 'challenges', id), payload, { merge: true });
+    await setDoc(doc(firestore, 'challenges', id), cleanData(payload), { merge: true });
     return payload;
   },
 
@@ -539,7 +552,7 @@ const firebaseDriver = {
   async addResult(result) {
     const id = result.id || newId('r');
     const payload = { ...result, id, createdAt: result.createdAt || nowISO() };
-    await setDoc(doc(firestore, 'game_results', id), payload);
+    await setDoc(doc(firestore, 'game_results', id), cleanData(payload));
     return payload;
   },
 
@@ -550,7 +563,7 @@ const firebaseDriver = {
   },
 
   async addCertificate(cert) {
-    await setDoc(doc(firestore, 'certificates', cert.id), cert);
+    await setDoc(doc(firestore, 'certificates', cert.id), cleanData(cert));
     cacheCertificate(cert);
     return cert;
   },
@@ -571,7 +584,7 @@ const firebaseDriver = {
   async addMessage(message) {
     const id = newId('m');
     const payload = { ...message, id, createdAt: nowISO() };
-    await setDoc(doc(firestore, 'messages', id), payload);
+    await setDoc(doc(firestore, 'messages', id), cleanData(payload));
     return payload;
   },
 
@@ -583,7 +596,7 @@ const firebaseDriver = {
   async createQuiz(quiz) {
     const id = quiz.id || `qz${randomToken(10)}`;
     const payload = { ...quiz, id, createdAt: nowISO() };
-    await setDoc(doc(firestore, 'personalized_quizzes', id), payload);
+    await setDoc(doc(firestore, 'personalized_quizzes', id), cleanData(payload));
     return payload;
   },
 
@@ -610,7 +623,7 @@ const firebaseDriver = {
   async addQuizResult(result) {
     const id = newId('qr');
     const payload = { ...result, id, createdAt: nowISO() };
-    await setDoc(doc(firestore, 'personalized_quiz_results', id), payload);
+    await setDoc(doc(firestore, 'personalized_quiz_results', id), cleanData(payload));
     return payload;
   },
 
